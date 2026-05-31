@@ -1,0 +1,73 @@
+# Service API
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-api-service
+  labels:
+    app: {{ .Release.Name }}
+    component: api
+spec:
+  selector:
+    app: {{ .Release.Name }}
+    component: api
+  ports:
+    - port: 5678
+      targetPort: 5678
+      name: http
+---
+# Deployment API
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-api
+  labels:
+    app: {{ .Release.Name }}
+    component: api
+    version: {{ .Chart.AppVersion | quote }}
+spec:
+  replicas: {{ .Values.replicaCount.api }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+      component: api
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+        component: api
+    spec:
+      containers:
+      - name: api
+        image: {{ .Values.images.api }}
+        args:
+        - "-text=BackMarket API OK"
+        ports:
+        - containerPort: 5678
+          name: http
+        resources:
+          {{- toYaml .Values.resources.api | nindent 10 }}
+        readinessProbe:
+          tcpSocket:
+            port: 5678
+          initialDelaySeconds: 5
+          periodSeconds: 10
+---
+# HPA API
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .Release.Name }}-api-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ .Release.Name }}-api
+  minReplicas: {{ .Values.hpa.minReplicas.api }}
+  maxReplicas: {{ .Values.hpa.maxReplicas.api }}
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: {{ .Values.hpa.cpuTarget }}
