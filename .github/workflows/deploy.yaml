@@ -23,7 +23,7 @@ jobs:
         version: '3.12.0'
 
     - name: Lint Chart
-      run: helm lint ./backmarket
+      run: helm lint .
 
   deploy:
     name: Deploy to Kubernetes
@@ -45,7 +45,7 @@ jobs:
 
     - name: Deploy with Helm
       run: |
-        helm upgrade --install ${{ env.RELEASE_NAME }} ./backmarket \
+        helm upgrade --install ${{ env.RELEASE_NAME }} . \
           --namespace ${{ env.NAMESPACE }} \
           --create-namespace \
           --wait \
